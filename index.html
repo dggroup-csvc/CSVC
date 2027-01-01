@@ -509,6 +509,28 @@ function cleanCard(){var d=keepDays(),o=oldSet(d);return'<div class="b sec">Dọ
 async function doPurge(b){if(delArm!="purge"){delArm="purge";b.textContent="Bấm lại để xóa";return}delArm="";b.disabled=true;b.textContent="Đang dọn…";var n=await purge(keepDays());toast("Đã dọn "+n+" ảnh/clip.");R(true)}
 function autoClean(){if(!DB||!U||!isMg()||!S.t.length)return;var last=+lsGet("csvc_cl")||0;if(Date.now()-last<6048e5)return;lsSet("csvc_cl",String(Date.now()));var o=oldSet(keepDays());if(!(o.im+o.vi))return;purge(keepDays()).then(function(n){if(n)toast("Đã tự dọn "+n+" ảnh/clip cũ.")})}
 setInterval(autoClean,60000);setTimeout(autoClean,15000);
+var PARTS=["đầu khè","bản lề","gioăng","quạt","máy nén","van","dây điện","bóng đèn","led","ống nước","vòi","khóa","tay nắm","cảm biến","bo mạch","bơm","lọc","mặt bếp","béc","xả","rò"];
+function wk(d){var x=new Date(d+"T00:00:00");x.setDate(x.getDate()-((x.getDay()+6)%7));return x.getFullYear()+"-"+(x.getMonth()+1)+"-"+x.getDate()}
+function ana(){var D=90,T=S.t.filter(function(t){return t.date&&-dd(t.date)<=D}),h='<div class="b sec">Phân tích '+D+' ngày</div><div class="mu">Tự tính từ dữ liệu sự cố, không dùng AI, không tốn phí. '+T.length+' sự cố trong kỳ.</div>';
+if(T.length<5)return h+'<div class="card mu">Chưa đủ dữ liệu để phân tích. Cần thêm sự cố trong 90 ngày.</div>';
+/* 1. hạng mục lặp lại */
+var pk={};T.forEach(function(t){var d=(t.desc||"").toLowerCase();PARTS.forEach(function(p){if(d.indexOf(p)>=0){var k=t.site+"|"+p,r=pk[k]=pk[k]||{site:t.site,p:p,n:0,c:0};r.n++;r.c+=+t.cost||0}})});
+var pl=Object.keys(pk).map(function(k){return pk[k]}).filter(function(r){return r.n>=3}).sort(function(a,b){return(b.n-a.n)||(b.c-a.c)}).slice(0,6);
+h+='<div class="b" style="margin-top:10px">🔴 Hạng mục hỏng lặp lại</div>';
+h+=pl.length?pl.map(function(r){return'<div class="card"><div class="row"><span class="b">'+e(r.p)+'</span><span class="tag er">'+r.n+' lần</span></div><div class="mu">'+sb(r.site)+(r.c?' · Chi phí '+money(r.c):'')+'</div></div>'}).join(""):'<div class="card mu">Chưa có hạng mục nào lặp từ 3 lần trở lên tại cùng cơ sở (dựa vào từ khóa trong mô tả sự cố).</div>';
+/* 2. di chuyển nhân sự */
+var hp={};T.forEach(function(t){if(!t.by)return;var d=t.doneDate||t.date;t.by.split(" + ").forEach(function(n){if(n=="Xử lý cả đội"||n=="Xử lý chung")return;var r=hp[n]=hp[n]||{n:n,k:0,w:{}};r.k++;var w=r.w[wk(d)]=r.w[wk(d)]||{};(w[t.site]=w[t.site]||{})[d]=1})});
+var pr=Object.keys(hp).map(function(k){var r=hp[k],ws=Object.keys(r.w),ss=0,mx=0,gom=0;ws.forEach(function(w){var n=Object.keys(r.w[w]).length;ss+=n;if(n>mx)mx=n;Object.keys(r.w[w]).forEach(function(s){gom+=Object.keys(r.w[w][s]).length-1})});return{n:r.n,k:r.k,avg:ws.length?ss/ws.length:0,mx:mx,gom:gom}}).sort(function(a,b){return b.gom-a.gom});
+h+='<div class="b" style="margin-top:10px">🟠 Di chuyển của đội xử lý</div>';
+h+=pr.length?pr.map(function(r){return'<div class="card"><div class="row"><span class="b">'+e(r.n)+'</span><span class="mu">'+r.k+' sự cố</span></div><div class="mu">Trung bình '+r.avg.toFixed(1)+' cơ sở/tuần (nhiều nhất '+r.mx+')'+(r.gom?' · Có thể gom '+r.gom+' lượt đi lẻ':'')+'</div></div>'}).join(""):'<div class="card mu">Chưa có sự cố nào ghi người xử lý.</div>';
+h+='<div class="mu">“Gom được”: cùng một người đi cùng một cơ sở nhiều ngày trong một tuần, có thể gộp thành một chuyến nếu mức độ khẩn cho phép.</div>';
+/* 3. phòng ngừa theo loại thiết bị */
+var ty={};S.a.forEach(function(a){var r=ty[a.type]=ty[a.type]||{t:a.type,all:[],hit:{}};r.all.push(a)});
+T.forEach(function(t){if(!t.asset)return;S.a.forEach(function(a){if(a.name==t.asset&&a.site==t.site)ty[a.type].hit[a.id]=1})});
+var tl=Object.keys(ty).map(function(k){var r=ty[k],n=Object.keys(r.hit).length;return{t:k,m:r.all.length,n:n,rest:r.all.filter(function(a){return!r.hit[a.id]})}}).filter(function(r){return r.n>=2&&r.rest.length}).sort(function(a,b){return(b.n/b.m)-(a.n/a.m)}).slice(0,5);
+h+='<div class="b" style="margin-top:10px">🟢 Nên kiểm tra phòng ngừa</div>';
+h+=tl.length?tl.map(function(r){var nm=(TYPES.filter(function(x){return x[0]==r.t})[0]||[])[1]||r.t;return'<div class="card"><div class="row"><span class="b">'+e(nm)+'</span><span class="tag wa">'+r.n+'/'+r.m+' cái đã hỏng</span></div><div class="mu">Nên kiểm tra các cái còn lại: '+r.rest.slice(0,6).map(function(a){return e(a.name)+" ("+e(a.site)+")"}).join(", ")+(r.rest.length>6?" và "+(r.rest.length-6)+" cái nữa":"")+'</div></div>'}).join(""):'<div class="card mu">Chưa thấy loại thiết bị nào có từ 2 cái trở lên cùng hỏng.</div>';
+return h}
 function ceo(){
 var T=S.t,mo=td(0).slice(0,7),op=T.filter(isOpen);
 var newM=T.filter(function(t){return t.date.slice(0,7)==mo}).length,doneM=T.filter(function(t){return!isOpen(t)&&(t.doneDate||t.date).slice(0,7)==mo}),costM=doneM.reduce(function(s,t){return s+(+t.cost||0)},0);
@@ -551,7 +573,7 @@ h+='<div class="b sec">Thiết bị nên cân nhắc thay mới ('+rep.filter(fu
 if(!rep.length)h+='<div class="card mu">Chưa có thiết bị nào hỏng lặp lại.</div>';
 rep.slice(0,10).forEach(function(r){h+='<div class="card" style="border-left:6px solid var(--'+(r.lv==2?"er":"wa")+')"><div class="row"><span class="b">'+e(r.a)+'</span>'+ahTag(r)+'</div><div class="mu">'+sb(r.site)+'</div><div class="mu">'+r.why+'</div></div>'});
 /* nhân sự */
-h+=cleanCard();
+h+=ana();h+=cleanCard();
 h+='<div class="b sec">Nhân sự và mã PIN</div><div class="mu">Chỉ CEO thấy mục này. Người dùng đăng nhập bằng tên và PIN.</div><button class="p fab" onclick="fUser()">+ Thêm người</button>';
 S.users.slice().sort(function(a,b){return(a.role=="ceo"?-1:b.role=="ceo"?1:0)||(SITES.indexOf(a.site)-SITES.indexOf(b.site))||(a.name<b.name?-1:1)}).forEach(function(u){
 h+='<div class="card"><div class="row"><span class="b">'+e(u.name)+'</span><span class="tag">'+ROLE[u.role]+'</span></div><div class="mu">'+(u.site?e(u.site)+' · ':'')+'PIN: '+e(u.pin)+'</div><div class="acts"><button onclick="fUser(\''+u.id+'\')">Sửa</button>'+(u.id==U.id?'':'<button onclick="delUser(\''+u.id+'\',this)">Xóa</button>')+'</div></div>'});
@@ -570,5 +592,5 @@ try{await DB.collection("users").doc(EU||id()).set({name:n,pin:p,role:r,site:(r=
 async function delUser(i,b){if(delArm!=i){delArm=i;b.textContent="Bấm lại để xóa";b.className="er";return}delArm="";try{await DB.collection("users").doc(i).delete()}catch(x){err(x)}}
 init();
 </script>
-<script>(function(){if(!/github\.io$/.test(location.hostname))return;var BUILD_ID=1798841545;function ck(){var o=document.getElementById("ov");if(o&&o.innerHTML)return;fetch(location.pathname+"?c="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/BUILD_ID=(\d+);/);if(m&&+m[1]!=BUILD_ID&&location.search.indexOf("b="+m[1])<0)location.replace(location.pathname+"?b="+m[1])}).catch(function(){})}ck();document.addEventListener("visibilitychange",function(){if(!document.hidden)ck()})})();</script>
+<script>(function(){if(!/github\.io$/.test(location.hostname))return;var BUILD_ID=1798842386;function ck(){var o=document.getElementById("ov");if(o&&o.innerHTML)return;fetch(location.pathname+"?c="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/BUILD_ID=(\d+);/);if(m&&+m[1]!=BUILD_ID&&location.search.indexOf("b="+m[1])<0)location.replace(location.pathname+"?b="+m[1])}).catch(function(){})}ck();document.addEventListener("visibilitychange",function(){if(!document.hidden)ck()})})();</script>
 </body></html>
