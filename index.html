@@ -290,7 +290,7 @@ c.onpointerup=up;c.onpointercancel=up;
 $("and").onclick=function(){var r=st.length?c.toDataURL("image/jpeg",.8):src;d.remove();done(r)};
 draw()};
 im.src=src}
-function mh(m){if(m.t=="v")return'<div class="md"><video src="'+e(BLOB(m.id))+'" controls playsinline preload="metadata"></video></div>';
+function mh(m){if(m.t=="v")return'<div class="md"><video src="'+e(BLOB(m.id))+'" controls playsinline preload="auto" onloadeddata="if(this.currentTime<.1)this.currentTime=.1"></video></div>';
 if(MC[m.id])return'<div class="md"><img src="'+MC[m.id]+'" alt="Ảnh" onclick="zoom(this.src)"></div>';
 setTimeout(function(){hy(m.id)},0);return'<div class="md" data-k="'+e(m.id)+'">Đang tải…</div>'}
 function hy(k){if(MC[k]===undefined){MC[k]=null;DB.collection("media").doc(k).get().then(function(s){MC[k]=s.exists?s.data().d:"";sched()}).catch(function(){MC[k]="";sched()})}}
