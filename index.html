@@ -177,7 +177,7 @@ var tabs=isC()?[["home","Tổng quan"],["tix","Sự cố"],["ast","Tài sản"],
 if(!tabs.some(function(t){return t[0]==V}))V=tabs[0][0];
 if(!isAll())F=U.site;
 var sel=isAll()&&(V=="tix"||V=="ast"||V=="mt");
-hd.innerHTML='<div class="row"><h1>CSVC chuỗi</h1><div class="row" style="gap:6px"><span class="mu">'+e(U.name)+' · '+ROLE[U.role]+(isAll()?"":" · "+e(U.site))+'</span><button onclick="logout()">Thoát</button></div></div>'+(sel?'<select id="site" onchange="setF(this.value)"><option value="">Tất cả cơ sở</option>'+opts(SITES,F)+'</select>':'');
+hd.innerHTML='<div class="row"><h1>CSVC chuỗi</h1><div class="row" style="gap:6px"><span class="mu">'+e(U.name)+' · '+ROLE[U.role]+(isAll()?"":" · "+e(U.site))+'</span><button onclick="fPin()">Đổi PIN</button><button onclick="logout()">Thoát</button></div></div>'+(sel?'<select id="site" onchange="setF(this.value)"><option value="">Tất cả cơ sở</option>'+opts(SITES,F)+'</select>':'');
 nv.innerHTML=tabs.map(function(t){return'<button class="'+(V==t[0]?"on":"")+'" onclick="go(\''+t[0]+'\')">'+t[1]+(t[0]=="sup"&&supBadge()?'<span class="bdg">'+supBadge()+'</span>':'')+'</button>'}).join("");
 m.innerHTML=V=="home"?(isAll()?home():homeB()):V=="tix"?tix():V=="ast"?ast():V=="mt"?mt():V=="sup"?sup():ceo();
 }
@@ -501,6 +501,9 @@ S.users.slice().sort(function(a,b){return(a.role=="ceo"?-1:b.role=="ceo"?1:0)||(
 h+='<div class="card"><div class="row"><span class="b">'+e(u.name)+'</span><span class="tag">'+ROLE[u.role]+'</span></div><div class="mu">'+(u.site?e(u.site)+' · ':'')+'PIN: '+e(u.pin)+'</div><div class="acts"><button onclick="fUser(\''+u.id+'\')">Sửa</button>'+(u.id==U.id?'':'<button onclick="delUser(\''+u.id+'\',this)">Xóa</button>')+'</div></div>'});
 return h}
 function rsel(){var r=g("f2"),all=r=="csvc"||r=="csvcm"||r=="ceo";if(all)$("f3").value="";else if(!g("f3"))$("f3").value=SITES[0]}
+function fPin(){modal("Đổi mã PIN",'<label>PIN hiện tại<input id="f1" type="password" inputmode="numeric" maxlength="6" autocomplete="off"></label><label>PIN mới (4 đến 6 số)<input id="f2" type="password" inputmode="numeric" maxlength="6" autocomplete="off"></label><label>Nhập lại PIN mới<input id="f3" type="password" inputmode="numeric" maxlength="6" autocomplete="off"></label>',"sPin()")}
+async function sPin(){var o=g("f1").trim(),n=g("f2").trim(),k=g("f3").trim();if(o!=String(U.pin)){bad("f1");toast("PIN hiện tại chưa đúng.");return}if(!/^\d{4,6}$/.test(n)){bad("f2");toast("PIN mới gồm 4 đến 6 số.");return}if(n!=k){bad("f3");toast("Hai lần nhập PIN mới chưa giống nhau.");return}if(n==o){bad("f2");toast("PIN mới cần khác PIN cũ.");return}
+try{await DB.collection("users").doc(U.id).set({name:U.name,pin:n,role:U.role,site:U.site||""});cl();toast("Đã đổi PIN.")}catch(x){err(x)}}
 function fUser(i){var x=S.users.filter(function(u){return u.id==i})[0]||{name:"",pin:"",role:"staff",site:F||SITES[0]};EU=i||"";
 modal(i?"Sửa người dùng":"Thêm người",'<label>Tên<input id="f1" value="'+e(x.name)+'" autocomplete="off"></label><label>Vai trò<select id="f2" onchange="rsel()">'+Object.keys(ROLE).map(function(k){return'<option value="'+k+'"'+(x.role==k?" selected":"")+'>'+ROLE[k]+'</option>'}).join("")+'</select></label><label>Cơ sở<select id="f3"><option value="">Tất cả cơ sở</option>'+opts(SITES,x.site)+'</select></label><label>Mã PIN (4 đến 6 số)<input id="f4" inputmode="numeric" maxlength="6" value="'+e(x.pin)+'" autocomplete="off"></label>',"sUser()")}
 async function sUser(){var n=g("f1").trim(),r=g("f2"),p=g("f4").trim();if(!n){bad("f1");return}if(!/^\d{4,6}$/.test(p)){bad("f4");return}
