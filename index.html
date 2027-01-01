@@ -111,6 +111,8 @@ function g(i){return $(i).value}
 function e(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function id(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
 function td(n){var x=new Date();x.setDate(x.getDate()+(n||0));return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0")}
+function dOpen(t){return -dd(t.date)}
+function ageB(x){if(!isOpen(x))return"";var n=dOpen(x);return' · <b style="color:var(--'+(n>=3?"er":n>=1?"wa":"mu")+')">'+(n<=0?"Hôm nay":"Tồn "+n+" ngày")+'</b>'}
 function dd(s){return Math.round((new Date(s)-new Date(td(0)))/864e5)}
 function fd(s){if(!s)return"—";var p=s.split("-");return p[2]+"/"+p[1]+"/"+p[0]}
 function hhmm(){var x=new Date();return String(x.getHours()).padStart(2,"0")+":"+String(x.getMinutes()).padStart(2,"0")}
@@ -213,18 +215,18 @@ var mo=td(0).slice(0,7),all=ft(),o=all.filter(isOpen),dm=all.filter(function(x){
 var h='<div class="b" style="margin:4px 0 8px;font-size:17px">'+e(U.site)+'</div><div class="grid" style="margin-bottom:12px"><div class="card" style="border-left:6px solid var(--er)" onclick="go(\'tix\')"><div class="n '+(o.length?'er':'ok')+'">'+o.length+'</div><div class="mu">Sự cố đang mở</div></div><div class="card" onclick="go(\'tix\')"><div class="n ok">'+dm+'</div><div class="mu">Đã xử lý tháng này</div></div></div>';
 h+='<div class="b sec">Đang xử lý</div>';
 if(!o.length)h+='<div class="card ok">Không có sự cố đang mở.</div>';
-o.sort(function(a,b){return PR.indexOf(b.pr)-PR.indexOf(a.pr)}).slice(0,6).forEach(function(x){h+='<div class="card" onclick="go(\'tix\')"><div class="row"><span class="b">'+e(x.asset||x.area||"Sự cố chung")+'</span><span class="tag '+(x.st=="Mới"?"er":"wa")+'">'+e(x.st)+'</span></div><div class="mu">'+fd(x.date)+' · '+(ICON[x.pr]||"")+' '+e(x.pr)+(x.by?' · Xử lý: '+e(x.by):'')+'</div>'+(x.desc?'<div>'+e(x.desc)+'</div>':'')+'</div>'});
+o.sort(function(a,b){return PR.indexOf(b.pr)-PR.indexOf(a.pr)}).slice(0,6).forEach(function(x){h+='<div class="card" onclick="go(\'tix\')"><div class="row"><span class="b">'+e(x.asset||x.area||"Sự cố chung")+'</span><span class="tag '+(x.st=="Mới"?"er":"wa")+'">'+e(x.st)+'</span></div><div class="mu">'+fd(x.date)+ageB(x)+' · '+(ICON[x.pr]||"")+' '+e(x.pr)+(x.by?' · Xử lý: '+e(x.by):'')+'</div>'+(x.desc?'<div>'+e(x.desc)+'</div>':'')+'</div>'});
 return h}
 
 /* ===== sự cố ===== */
 function tix(){
 var h='<button class="p fab" onclick="fTix()">+ Báo sự cố</button>';
-var all=ft(),o=all.filter(isOpen).sort(function(a,b){return PR.indexOf(b.pr)-PR.indexOf(a.pr)}),dn=all.filter(function(x){return!isOpen(x)}).sort(function(a,b){return(b.doneDate||b.date)<(a.doneDate||a.date)?-1:1}).slice(0,10),l=o.concat(dn);
+var all=ft(),o=all.filter(isOpen).sort(function(a,b){return(PR.indexOf(b.pr)-PR.indexOf(a.pr))||(a.date<b.date?-1:a.date>b.date?1:0)}),dn=all.filter(function(x){return!isOpen(x)}).sort(function(a,b){return(b.doneDate||b.date)<(a.doneDate||a.date)?-1:1}).slice(0,10),l=o.concat(dn);
 if(!l.length)h+='<div class="card mu">Không có sự cố.</div>';
 l.forEach(function(x,ix){
 if(ix==o.length&&dn.length)h+='<div class="mu" style="margin:14px 0 2px">Đã xử lý gần đây</div>';
 var c=!isOpen(x)?"ok":x.st=="Mới"?"er":"wa",pc=x.pr=="Cao"?"er":x.pr=="Thấp"?"ok":"wa";
-h+='<div class="card" style="border-left:6px solid var(--'+pc+');'+(isOpen(x)?'':'opacity:.65')+'"><div class="row"><span class="b">'+e(x.asset||x.area||"Sự cố chung")+'</span><span class="tag '+c+'">'+e(x.st)+'</span></div><div class="mu">'+sb(x.site)+(x.asset&&x.area?' · '+e(x.area):'')+' · '+fd(x.date)+' · '+(ICON[x.pr]||"")+' '+e(x.pr)+(x.rb?' · Báo bởi '+e(x.rb):'')+'</div>'+(x.desc?'<div style="margin-top:4px">'+e(x.desc)+'</div>':'')+(x.by?'<div class="mu">Xử lý: '+e(x.by)+'</div>':'')+(canHandle()&&x.cost?'<div class="mu">Chi phí: '+money(x.cost)+'</div>':'')+'<div class="mg">'+(x.media||[]).map(mh).join("")+'</div>'+((x.dmedia||[]).length?'<div class="mu" style="margin-top:6px">Báo cáo hoàn thành'+(x.doneBy?' · '+e(x.doneBy):'')+'</div><div class="mg">'+x.dmedia.map(mh).join("")+'</div>':'')+((canHandle()&&isOpen(x))||canDel()?'<div class="acts">'+(canHandle()&&isOpen(x)?'<button class="p" onclick="adv(\''+x.id+'\')">'+(x.st=="Mới"?"Bắt đầu xử lý":"Đã xong")+'</button>':'')+(canDel()?'<button onclick="del(\'t\',\''+x.id+'\',this)">Xóa</button>':'')+'</div>':'')+'</div>'});
+h+='<div class="card" style="border-left:6px solid var(--'+pc+');'+(isOpen(x)?'':'opacity:.65')+'"><div class="row"><span class="b">'+e(x.asset||x.area||"Sự cố chung")+'</span><span class="tag '+c+'">'+e(x.st)+'</span></div><div class="mu">'+sb(x.site)+(x.asset&&x.area?' · '+e(x.area):'')+' · '+fd(x.date)+ageB(x)+' · '+(ICON[x.pr]||"")+' '+e(x.pr)+(x.rb?' · Báo bởi '+e(x.rb):'')+'</div>'+(x.desc?'<div style="margin-top:4px">'+e(x.desc)+'</div>':'')+(x.by?'<div class="mu">Xử lý: '+e(x.by)+'</div>':'')+(canHandle()&&x.cost?'<div class="mu">Chi phí: '+money(x.cost)+'</div>':'')+'<div class="mg">'+(x.media||[]).map(mh).join("")+'</div>'+((x.dmedia||[]).length?'<div class="mu" style="margin-top:6px">Báo cáo hoàn thành'+(x.doneBy?' · '+e(x.doneBy):'')+'</div><div class="mg">'+x.dmedia.map(mh).join("")+'</div>':'')+((canHandle()&&isOpen(x))||canDel()?'<div class="acts">'+(canHandle()&&isOpen(x)?'<button class="p" onclick="adv(\''+x.id+'\')">'+(x.st=="Mới"?"Bắt đầu xử lý":"Đã xong")+'</button>':'')+(canDel()?'<button onclick="del(\'t\',\''+x.id+'\',this)">Xóa</button>':'')+'</div>':'')+'</div>'});
 return h}
 function fillA(sel){$("f2").innerHTML=AREAS.map(function(n){return'<option>'+n+'</option>'}).join("");var s=g("f1");$("f6").innerHTML='<option value="">Không rõ / chưa có mã</option>'+S.a.filter(function(a){return a.site==s}).sort(function(a,b){return a.name<b.name?-1:1}).map(function(a){return'<option'+(a.name==sel?" selected":"")+'>'+e(a.name)+'</option>'}).join("")}
 function sp(v){PRV=v;$("prs").innerHTML=["Cao","Trung bình","Thấp"].map(function(p){return'<button type="button" class="'+(p==v?"p":"")+'" onclick="sp(\''+p+'\')">'+ICON[p]+' '+p+'</button>'}).join("")}
@@ -449,7 +451,6 @@ $("ov").innerHTML='<div class="ov" onclick="if(event.target==this)cl()"><div cla
 /* ===== CEO ===== */
 function ceo(){
 var T=S.t,mo=td(0).slice(0,7),op=T.filter(isOpen);
-function dOpen(t){return -dd(t.date)}
 var newM=T.filter(function(t){return t.date.slice(0,7)==mo}).length,doneM=T.filter(function(t){return!isOpen(t)&&(t.doneDate||t.date).slice(0,7)==mo}),costM=doneM.reduce(function(s,t){return s+(+t.cost||0)},0);
 var tm=T.filter(function(t){return!isOpen(t)&&t.doneDate}).map(function(t){return Math.max(0,Math.round((new Date(t.doneDate)-new Date(t.date))/864e5))});
 var avg=tm.length?(tm.reduce(function(a,b){return a+b},0)/tm.length).toFixed(1):"—",late=S.a.filter(function(x){return x.next&&dd(x.next)<0}).length;
