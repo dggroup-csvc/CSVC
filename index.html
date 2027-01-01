@@ -112,7 +112,7 @@ function e(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{
 function id(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
 function td(n){var x=new Date();x.setDate(x.getDate()+(n||0));return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0")}
 function dOpen(t){return -dd(t.date)}
-function ageB(x){if(!isOpen(x))return"";var n=dOpen(x);return' · <b style="color:var(--'+(n>=3?"er":n>=1?"wa":"mu")+')">'+(n<=0?"Hôm nay":"Tồn "+n+" ngày")+'</b>'}
+function ageB(x){if(!isOpen(x))return"";var n=dOpen(x);return' <span class="tag" style="color:var(--'+(n>=3?"er":n>=1?"wa":"mu")+');font-weight:700">'+(n<=0?"Hôm nay":n+" ngày")+'</span>'}
 function dd(s){return Math.round((new Date(s)-new Date(td(0)))/864e5)}
 function fd(s){if(!s)return"—";var p=s.split("-");return p[2]+"/"+p[1]+"/"+p[0]}
 function hhmm(){var x=new Date();return String(x.getHours()).padStart(2,"0")+":"+String(x.getMinutes()).padStart(2,"0")}
