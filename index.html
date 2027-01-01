@@ -147,7 +147,7 @@ sub("tix",DB.collection("tix"),function(l){S.t=l});
 sub("sup",DB.collection("sup"),function(l){S.s=l});
 sub("mv",DB.collection("mv"),function(l){S.m=l});
 sub("req",DB.collection("req"),function(l){S.r=l});
-sub("exp",DB.collection("exp"),function(l){S.e=l});
+sub("exp",DB.collection("exp"),function(l){S.e=l;setTimeout(expNotify,80)});
 }
 
 /* ===== giao diện chung ===== */
@@ -459,8 +459,12 @@ $("ov").innerHTML='<div class="ov" onclick="if(event.target==this)cl()"><div cla
 
 /* ===== duyệt chi ===== */
 function fe(){return S.e.filter(function(x){return isAll()||x.site==U.site})}
-function expB(){return isC()?S.e.filter(function(x){return x.st=="Chờ duyệt"}).length:0}
-function expv(){var all=fe(),pd=all.filter(function(x){return x.st=="Chờ duyệt"}).sort(function(a,b){return((a.d||"")+(a.tm||""))<((b.d||"")+(b.tm||""))?-1:1}),dn=all.filter(function(x){return x.st!="Chờ duyệt"}).sort(function(a,b){return((b.od||b.d||"")+(b.tm||""))<((a.od||a.d||"")+(a.tm||""))?-1:1}).slice(0,30),sum=0;pd.forEach(function(x){sum+=+x.amt||0});
+function myDec(){return S.e.filter(function(x){return x.by==U.name&&x.st!="Chờ duyệt"&&x.st!="Hủy"})}
+function lsJ(k){try{return JSON.parse(lsGet(k)||"null")}catch(x){return null}}
+function expB(){if(!U)return 0;if(isC())return S.e.filter(function(x){return x.st=="Chờ duyệt"}).length;var sn=lsJ("csvc_es_"+U.id)||{};return myDec().filter(function(x){return sn[x.id]!=x.st}).length}
+function expSeen(){if(!U||isC())return;var sn={};myDec().forEach(function(x){sn[x.id]=x.st});var o=lsGet("csvc_es_"+U.id);if(o!=JSON.stringify(sn)){lsSet("csvc_es_"+U.id,JSON.stringify(sn));setTimeout(sched,300)}}
+function expNotify(){if(!U||isC()||!S.e)return;var k="csvc_en_"+U.id,n=lsJ(k),cur={},ch=[];myDec().forEach(function(x){cur[x.id]=x.st;if(n&&n[x.id]!=x.st)ch.push(x)});if(!n){lsSet(k,JSON.stringify(cur));return}if(!ch.length)return;lsSet(k,JSON.stringify(cur));toast(ch.length>1?"Có "+ch.length+" khoản chi đã được xử lý. Xem tab Duyệt chi.":(ch[0].st=="Từ chối"?"❌ Khoản chi “"+ch[0].title+"” bị từ chối.":"✅ Khoản chi “"+ch[0].title+"” đã được "+(ch[0].st=="Đã chi"?"chi":"duyệt")+"."));sched()}
+function expv(){expSeen();var all=fe(),pd=all.filter(function(x){return x.st=="Chờ duyệt"}).sort(function(a,b){return((a.d||"")+(a.tm||""))<((b.d||"")+(b.tm||""))?-1:1}),dn=all.filter(function(x){return x.st!="Chờ duyệt"}).sort(function(a,b){return((b.od||b.d||"")+(b.tm||""))<((a.od||a.d||"")+(a.tm||""))?-1:1}).slice(0,30),sum=0;pd.forEach(function(x){sum+=+x.amt||0});
 var h='<button class="p fab" onclick="fExp()">+ Xin duyệt chi</button>';
 if(pd.length)h+='<div class="card" style="border-left:6px solid var(--wa)"><div class="b">Chờ duyệt: '+pd.length+' khoản</div><div class="mu">Tổng '+money(sum)+'</div></div>';
 if(!all.length)h+='<div class="card mu">Chưa có khoản xin chi nào. Bấm “+ Xin duyệt chi” để gửi đề nghị cho CEO.</div>';
@@ -555,5 +559,5 @@ try{await DB.collection("users").doc(EU||id()).set({name:n,pin:p,role:r,site:(r=
 async function delUser(i,b){if(delArm!=i){delArm=i;b.textContent="Bấm lại để xóa";b.className="er";return}delArm="";try{await DB.collection("users").doc(i).delete()}catch(x){err(x)}}
 init();
 </script>
-<script>(function(){if(!/github\.io$/.test(location.hostname))return;var BUILD_ID=1798840412;function ck(){var o=document.getElementById("ov");if(o&&o.innerHTML)return;fetch(location.pathname+"?c="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/BUILD_ID=(\d+);/);if(m&&+m[1]!=BUILD_ID&&location.search.indexOf("b="+m[1])<0)location.replace(location.pathname+"?b="+m[1])}).catch(function(){})}ck();document.addEventListener("visibilitychange",function(){if(!document.hidden)ck()})})();</script>
+<script>(function(){if(!/github\.io$/.test(location.hostname))return;var BUILD_ID=1798840716;function ck(){var o=document.getElementById("ov");if(o&&o.innerHTML)return;fetch(location.pathname+"?c="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/BUILD_ID=(\d+);/);if(m&&+m[1]!=BUILD_ID&&location.search.indexOf("b="+m[1])<0)location.replace(location.pathname+"?b="+m[1])}).catch(function(){})}ck();document.addEventListener("visibilitychange",function(){if(!document.hidden)ck()})})();</script>
 </body></html>
