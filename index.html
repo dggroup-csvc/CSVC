@@ -549,14 +549,16 @@ function dtx(x){return(x.asset||x.area||"Sự cố chung")+(x.desc?": "+x.desc:"
 function dset(o){var d=td(o),T=S.t;return{d:d,nw:T.filter(function(x){return x.date==d}),dn:T.filter(function(x){return!isOpen(x)&&x.doneDate==d}),op:T.filter(isOpen).sort(function(a,b){return(PR.indexOf(b.pr)-PR.indexOf(a.pr))||(a.date<b.date?-1:1)}),late:S.a.filter(function(x){return x.next&&dd(x.next)<0}),ex:(S.e||[]).filter(function(x){return x.st=="Chờ duyệt"}),by:(S.b||[]).filter(function(x){return x.d==o2d(o)})}}
 function o2d(o){return td(o)}
 function dsum(a){return a.reduce(function(t,x){return t+(+x.cost||0)},0)}
-function drep(o){var D=dset(o),l=["📋 BÁO CÁO CSVC · "+fd(D.d),"━━━━━━━━━━━━","📊 Đang mở: "+D.op.length+" ("+D.op.filter(function(x){return dOpen(x)>=3}).length+" việc tồn từ 3 ngày)","🆕 Báo mới: "+D.nw.length+"   ✅ Hoàn thành: "+D.dn.length,""];
-l.push("✅ HOÀN THÀNH TRONG NGÀY ("+D.dn.length+")");if(!D.dn.length)l.push("Không có");D.dn.forEach(function(x,i){l.push((i+1)+". "+dtx(x),"    📍 "+x.site+"  👷 "+(x.by||"—")+"  💰 "+(x.cost?money(x.cost):"—"))});if(D.dn.length)l.push("➡ Tổng chi: "+money(dsum(D.dn)));l.push("");
-l.push("🆕 BÁO MỚI TRONG NGÀY ("+D.nw.length+")");if(!D.nw.length)l.push("Không có");D.nw.forEach(function(x,i){l.push((i+1)+". "+dtx(x),"    📍 "+x.site+"  "+(ICON[x.pr]||"")+" "+x.pr)});l.push("");
-l.push("🔧 ĐANG TỒN ("+D.op.length+")");if(!D.op.length)l.push("Không có");D.op.slice(0,15).forEach(function(x,i){var n=dOpen(x);l.push((i+1)+". "+dtx(x),"    📍 "+x.site+"  ⏱ "+(n<1?"hôm nay":n+" ngày")+"  👷 "+(x.by||"chưa giao"))});if(D.op.length>15)l.push("… và "+(D.op.length-15)+" việc khác");
-if(D.late.length){l.push("","⏰ BẢO TRÌ QUÁ HẠN ("+D.late.length+")");D.late.slice(0,6).forEach(function(x){l.push("• "+x.name+" – "+x.site)});if(D.late.length>6)l.push("… và "+(D.late.length-6)+" mục khác")}
-if(D.ex.length){l.push("","💰 CHỜ CEO DUYỆT CHI ("+D.ex.length+")");D.ex.forEach(function(x){l.push("• "+x.title+" – "+x.site+" – "+money(x.amt))})}
-if(D.by.length)l.push("","🛒 Mua ngoài hôm đó: "+D.by.length+" lần · "+money(bsum(D.by)));
-var ls=lowSup().length;if(ls)l.push("","📦 Vật tư dưới mức tối thiểu: "+ls+" loại");
+function ssh(t){return(t||"").replace(" - "," ")}
+function drep(o){var D=dset(o),l=["📋 BÁO CÁO CSVC "+fd(D.d),"Đang mở "+D.op.length+" · Báo mới "+D.nw.length+" · Đã xong "+D.dn.length,""],sm=dsum(D.dn);
+l.push("✅ ĐÃ XONG ("+D.dn.length+")");if(!D.dn.length)l.push("Không có");D.dn.forEach(function(x,i){l.push((i+1)+". "+dtx(x)+" ("+ssh(x.site)+")"+(x.by?" – "+x.by:"")+(x.cost?" – "+money(x.cost):""))});if(sm)l.push("Tổng chi: "+money(sm));l.push("");
+var g={},ks=[];D.nw.forEach(function(x){var k=dtx(x)+" ("+ssh(x.site)+")";if(!g[k]){g[k]=0;ks.push(k)}g[k]++});
+l.push("🆕 BÁO MỚI ("+D.nw.length+")");if(!ks.length)l.push("Không có");ks.forEach(function(k){l.push("• "+k+(g[k]>1?" ×"+g[k]:""))});l.push("");
+l.push("🔧 ĐANG TỒN ("+D.op.length+")");if(!D.op.length)l.push("Không có");D.op.slice(0,15).forEach(function(x,i){var n=dOpen(x);l.push((i+1)+". "+dtx(x)+" ("+ssh(x.site)+") – "+(n<1?"hôm nay":(n>=3?"🔴 ":"")+n+" ngày")+(x.by?" – "+x.by:""))});if(D.op.length>15)l.push("… và "+(D.op.length-15)+" việc khác");
+if(D.late.length){l.push("","⏰ BẢO TRÌ QUÁ HẠN ("+D.late.length+")");D.late.slice(0,6).forEach(function(x){l.push("• "+x.name+" ("+ssh(x.site)+")")});if(D.late.length>6)l.push("… và "+(D.late.length-6)+" mục khác")}
+if(D.ex.length){l.push("","💰 CHỜ CEO DUYỆT CHI ("+D.ex.length+")");D.ex.forEach(function(x){l.push("• "+x.title+" ("+ssh(x.site)+") – "+money(x.amt))})}
+if(D.by.length)l.push("","🛒 Mua ngoài: "+D.by.length+" lần – "+money(bsum(D.by)));
+var ls=lowSup().length;if(ls)l.push("","📦 Vật tư sắp hết: "+ls+" loại");
 return l.join("\n")}
 function dtb(cols,rows,foot){return'<div style="overflow-x:auto"><table class="bt"><thead><tr>'+cols.map(function(c){return'<th'+(c[1]?' class="rn"':'')+'>'+c[0]+'</th>'}).join("")+'</tr></thead><tbody>'+rows.join("")+'</tbody>'+(foot?'<tfoot>'+foot+'</tfoot>':'')+'</table></div>'}
 function dvw(o){var D=dset(o),h='<div class="grid" style="margin:0 0 6px"><div class="card" style="border-left:6px solid var(--er);padding:10px"><div class="n '+(D.op.length?'er':'ok')+'">'+D.op.length+'</div><div class="mu">Đang mở</div></div><div class="card" style="padding:10px"><div class="n ok">'+D.dn.length+'</div><div class="mu">Hoàn thành</div></div></div><div class="mu" style="margin-bottom:6px">Báo mới trong ngày: <b>'+D.nw.length+'</b> · Tồn từ 3 ngày: <b>'+D.op.filter(function(x){return dOpen(x)>=3}).length+'</b></div>';
@@ -677,5 +679,5 @@ try{await DB.collection("users").doc(EU||id()).set({name:n,pin:p,role:r,site:(r=
 async function delUser(i,b){if(delArm!=i){delArm=i;b.textContent="Bấm lại để xóa";b.className="er";return}delArm="";try{await DB.collection("users").doc(i).delete()}catch(x){err(x)}}
 init();
 </script>
-<script>(function(){if(!/github\.io$/.test(location.hostname))return;var BUILD_ID=1798867575;function ck(){var o=document.getElementById("ov");if(o&&o.innerHTML)return;fetch(location.pathname+"?c="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/BUILD_ID=(\d+);/);if(m&&+m[1]!=BUILD_ID&&location.search.indexOf("b="+m[1])<0)location.replace(location.pathname+"?b="+m[1])}).catch(function(){})}ck();document.addEventListener("visibilitychange",function(){if(!document.hidden)ck()})})();</script>
+<script>(function(){if(!/github\.io$/.test(location.hostname))return;var BUILD_ID=1798868360;function ck(){var o=document.getElementById("ov");if(o&&o.innerHTML)return;fetch(location.pathname+"?c="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/BUILD_ID=(\d+);/);if(m&&+m[1]!=BUILD_ID&&location.search.indexOf("b="+m[1])<0)location.replace(location.pathname+"?b="+m[1])}).catch(function(){})}ck();document.addEventListener("visibilitychange",function(){if(!document.hidden)ck()})})();</script>
 </body></html>
