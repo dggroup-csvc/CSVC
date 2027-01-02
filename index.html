@@ -552,22 +552,13 @@ function dset(o){var d=td(o),T=S.t;return{d:d,nw:T.filter(function(x){return x.d
 function o2d(o){return td(o)}
 function dsum(a){return a.reduce(function(t,x){return t+(+x.cost||0)},0)}
 function ssh(t){return(t||"").replace(" - "," ")}
-function drep(o){var D=dset(o),sm=dsum(D.dn),bm=bsum(D.by),l=["📋 CSVC "+fd(D.d).slice(0,5),"","✅ LÀM HÔM NAY: "+D.dn.length+" việc"];
-D.dn.forEach(function(x,i){l.push((i+1)+". "+dtx(x)+" ("+ssh(x.site)+")"+(x.by?" – "+x.by:""))});
-var o3=D.op.filter(function(x){return dOpen(x)>=3}).length;l.push("","🔧 CÒN TỒN: "+D.op.length+" việc"+(o3?" (🔴 "+o3+" việc quá 3 ngày)":""),"","💰 CHI PHÍ: "+money(sm+bm));
-if(sm||bm)l.push("• Sửa chữa: "+money(sm),"• Mua ngoài: "+money(bm));
+function drep(o){var D=dset(o),sm=dsum(D.dn),l=["📋 BÁO CÁO CSVC "+fd(D.d),"","✅ HOÀN THÀNH: "+D.dn.length+" việc"];
+if(!D.dn.length)l.push("Chưa có");D.dn.forEach(function(x,i){l.push((i+1)+". "+dtx(x)+" ("+ssh(x.site)+")"+(x.by?" – "+x.by:"")+(x.cost?" – "+money(x.cost):""))});
+if(sm)l.push("","💰 Tổng chi: "+money(sm));
 return l.join("\n")}
 function dtb(cols,rows,foot){return'<div style="overflow-x:auto"><table class="bt"><thead><tr>'+cols.map(function(c){return'<th'+(c[1]?' class="rn"':'')+'>'+c[0]+'</th>'}).join("")+'</tr></thead><tbody>'+rows.join("")+'</tbody>'+(foot?'<tfoot>'+foot+'</tfoot>':'')+'</table></div>'}
-function dvw(o){var D=dset(o),h='<div class="grid" style="margin:0 0 6px"><div class="card" style="border-left:6px solid var(--er);padding:10px"><div class="n '+(D.op.length?'er':'ok')+'">'+D.op.length+'</div><div class="mu">Đang mở</div></div><div class="card" style="padding:10px"><div class="n ok">'+D.dn.length+'</div><div class="mu">Hoàn thành</div></div></div><div class="mu" style="margin-bottom:6px">Báo mới trong ngày: <b>'+D.nw.length+'</b> · Tồn từ 3 ngày: <b>'+D.op.filter(function(x){return dOpen(x)>=3}).length+'</b></div>';
-h+='<div class="b sec">✅ Hoàn thành trong ngày</div>';
-h+=D.dn.length?'<div class="card">'+dtb([["STT"],["Tên"],["Chi nhánh"],["Người sửa"],["Số tiền",1]],D.dn.map(function(x,i){return'<tr><td>'+(i+1)+'</td><td>'+e(dtx(x))+'</td><td>'+e(x.site)+'</td><td>'+e(x.by||"—")+'</td><td class="rn">'+(x.cost?(+x.cost).toLocaleString("vi-VN"):"—")+'</td></tr>'}),'<tr><td class="b" colspan="4">Tổng</td><td class="rn b">'+dsum(D.dn).toLocaleString("vi-VN")+'</td></tr>')+'</div>':'<div class="card mu">Không có</div>';
-h+='<div class="b sec">🆕 Báo mới trong ngày</div>';
-h+=D.nw.length?D.nw.map(function(x){return'<div class="card"><div class="b">'+e(dtx(x))+'</div><div class="mu">'+sb(x.site)+' · '+(ICON[x.pr]||"")+' '+e(x.pr)+'</div></div>'}).join(""):'<div class="card mu">Không có</div>';
-h+='<div class="b sec">🔧 Đang tồn</div>';
-h+=D.op.length?D.op.slice(0,15).map(function(x){return'<div class="card"><div class="row"><span class="b">'+e(dtx(x))+'</span>'+ageB(x)+'</div><div class="mu">'+sb(x.site)+' · '+e(x.st)+' · '+e(x.by||"chưa giao")+'</div></div>'}).join("")+(D.op.length>15?'<div class="mu">… và '+(D.op.length-15)+' việc khác</div>':''):'<div class="card ok">Không có sự cố tồn 🎉</div>';
-if(D.late.length)h+='<div class="b sec">⏰ Bảo trì quá hạn ('+D.late.length+')</div><div class="card">'+D.late.slice(0,6).map(function(x){return'<div>• '+e(x.name)+' <span class="mu">– '+e(x.site)+'</span></div>'}).join("")+'</div>';
-if(D.ex.length)h+='<div class="b sec">💰 Chờ CEO duyệt chi ('+D.ex.length+')</div><div class="card">'+D.ex.map(function(x){return'<div class="row"><span>'+e(x.title)+' <span class="mu">– '+e(x.site)+'</span></span><b>'+money(x.amt)+'</b></div>'}).join("")+'</div>';
-if(D.by.length)h+='<div class="card mu">🛒 Mua ngoài: '+D.by.length+' lần · <b>'+money(bsum(D.by))+'</b></div>';
+function dvw(o){var D=dset(o),h='<div class="mu" style="margin-bottom:6px">Đã hoàn thành: <b>'+D.dn.length+'</b> việc</div>';
+h+=D.dn.length?'<div class="card">'+dtb([["STT"],["Tên"],["Chi nhánh"],["Người sửa"],["Số tiền",1]],D.dn.map(function(x,i){return'<tr><td>'+(i+1)+'</td><td>'+e(dtx(x))+'</td><td>'+e(ssh(x.site))+'</td><td>'+e(x.by||"—")+'</td><td class="rn">'+(x.cost?(+x.cost).toLocaleString("vi-VN"):"—")+'</td></tr>'}),'<tr><td class="b" colspan="4">Tổng</td><td class="rn b">'+dsum(D.dn).toLocaleString("vi-VN")+'</td></tr>')+'</div>':'<div class="card mu">Hôm nay chưa có việc hoàn thành.</div>';
 return h}
 function fDay(o){DO=o||0;$("ov").innerHTML='<div class="ov" onclick="if(event.target==this)cl()"><div class="sh" style="max-height:88vh;display:flex;flex-direction:column"><div class="row" style="margin-bottom:8px"><button onclick="fDay('+(DO-1)+')">‹</button><span class="b" style="font-size:17px">Báo cáo '+(DO==0?"hôm nay":fd(td(DO)))+'</span><button onclick="fDay('+(DO+1)+')"'+(DO>=0?' disabled':'')+'>›</button></div><div style="overflow:auto;flex:1;min-height:0;padding-bottom:6px">'+dvw(DO)+'</div><div class="acts" style="flex-wrap:wrap"><button class="p" onclick="cpDay()">📤 Sao chép gửi group</button><button onclick="xlsDay(0)">📄 File ngày</button><button onclick="xlsDay(1)">📄 File tháng</button><button onclick="cl()">Đóng</button></div></div></div>'}
 function xlsDay(m){var d=td(DO),l=S.t.filter(function(x){return!isOpen(x)&&x.doneDate&&(m?x.doneDate.slice(0,7)==d.slice(0,7):x.doneDate==d)}).sort(function(a,b){return a.doneDate<b.doneDate?-1:1});if(!l.length){toast("Không có việc hoàn thành");return}
@@ -676,5 +667,5 @@ try{await DB.collection("users").doc(EU||id()).set({name:n,pin:p,role:r,site:(r=
 async function delUser(i,b){if(delArm!=i){delArm=i;b.textContent="Bấm lại để xóa";b.className="er";return}delArm="";try{await DB.collection("users").doc(i).delete()}catch(x){err(x)}}
 init();
 </script>
-<script>(function(){if(!/github\.io$/.test(location.hostname))return;var BUILD_ID=1798869230;function ck(){var o=document.getElementById("ov");if(o&&o.innerHTML)return;fetch(location.pathname+"?c="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/BUILD_ID=(\d+);/);if(m&&+m[1]!=BUILD_ID&&location.search.indexOf("b="+m[1])<0)location.replace(location.pathname+"?b="+m[1])}).catch(function(){})}ck();document.addEventListener("visibilitychange",function(){if(!document.hidden)ck()})})();</script>
+<script>(function(){if(!/github\.io$/.test(location.hostname))return;var BUILD_ID=1798871044;function ck(){var o=document.getElementById("ov");if(o&&o.innerHTML)return;fetch(location.pathname+"?c="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){var m=t.match(/BUILD_ID=(\d+);/);if(m&&+m[1]!=BUILD_ID&&location.search.indexOf("b="+m[1])<0)location.replace(location.pathname+"?b="+m[1])}).catch(function(){})}ck();document.addEventListener("visibilitychange",function(){if(!document.hidden)ck()})})();</script>
 </body></html>
